@@ -60,6 +60,9 @@ images/screenshot.png   README image, rendered from the real bundle
   on, `--hc-idle-color` grey while off. Only the humidity chip's dot keeps its
   colour when off. The mist animation is driven by `--spin`, set from the fan
   level, and must be still when off.
+- **Orientation is CSS only.** `orientation: vertical` adds a `vertical` class to
+  the same markup, and halves the columns in `getGridOptions()`. Check both
+  orientations, vertical down to 170px wide, when changing the layout.
 - **Mode**: a select with exactly two options (or any select when `mode_on` is
   set) is a toggle pill; the second option counts as "on". While mode is on
   the target humidity slider is disabled — the user asked for that direction.

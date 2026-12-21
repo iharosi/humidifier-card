@@ -10,7 +10,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import { ENTITY_SUFFIXES, SLOTS, type Slot } from './const';
+import { ENTITY_SUFFIXES, ORIENTATIONS, SLOTS, type Slot } from './const';
 import type { HomeAssistant, HumidifierCardConfig } from './types';
 
 export type ResolvedEntities = Partial<Record<Slot, string>>;
@@ -136,6 +136,10 @@ export function validateConfig(config: HumidifierCardConfig): void {
       `humidifier-card: unknown slot(s) in \`entities\`: ${unknownEntities.join(', ')}. ` +
         `Valid slots: ${SLOTS.join(', ')}`,
     );
+  }
+
+  if (config.orientation && !ORIENTATIONS.includes(config.orientation)) {
+    throw new Error(`humidifier-card: \`orientation\` must be one of: ${ORIENTATIONS.join(', ')}`);
   }
 
   if (config.entity && !String(config.entity).startsWith('switch.')) {

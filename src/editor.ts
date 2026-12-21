@@ -25,6 +25,18 @@ interface HaFormSchema {
 const SCHEMA: HaFormSchema[] = [
   { name: 'entity', required: true, selector: { entity: { filter: { domain: 'switch' } } } },
   { name: 'name', selector: { text: {} } },
+  {
+    name: 'orientation',
+    selector: {
+      select: {
+        mode: 'dropdown',
+        options: [
+          { value: 'horizontal', label: 'Horizontal' },
+          { value: 'vertical', label: 'Vertical (half width)' },
+        ],
+      },
+    },
+  },
   { name: 'mode_on', selector: { text: {} } },
   { name: 'show_status', selector: { boolean: {} } },
   { name: 'dim_when_off', selector: { boolean: {} } },
@@ -43,6 +55,7 @@ const SCHEMA: HaFormSchema[] = [
 const LABELS: Record<string, string> = {
   entity: 'Humidifier power switch',
   name: 'Name (optional)',
+  orientation: 'Orientation',
   mode_on: 'Mode option that counts as "on" (optional)',
   show_status: 'Show the device fault chip',
   dim_when_off: 'Disable target, fan level and mode while the humidifier is off',
@@ -65,7 +78,7 @@ export class HumidifierCardEditor extends LitElement {
     return html`
       <ha-form
         .hass=${this.hass}
-        .data=${this._config}
+        .data=${{ orientation: 'horizontal', ...this._config }}
         .schema=${SCHEMA}
         .computeLabel=${(schema: HaFormSchema) => LABELS[schema.name] ?? schema.name}
         @value-changed=${this._valueChanged}
@@ -80,6 +93,7 @@ export class HumidifierCardEditor extends LitElement {
     // ha-form hands back empty strings / empty lists for cleared fields; drop them so the
     // generated YAML stays minimal.
     if (!next.entity) delete next.entity;
+    if (!next.orientation || next.orientation === 'horizontal') delete next.orientation;
     if (!next.name) delete next.name;
     if (!next.mode_on) delete next.mode_on;
     if (!next.hide?.length) delete next.hide;

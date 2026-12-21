@@ -140,6 +140,14 @@ describe('validateConfig', () => {
     expect(() => validateConfig({ type, entity: 'number.a' })).toThrow(/switch/);
   });
 
+  it('accepts known orientations only', () => {
+    expect(() => validateConfig({ ...base, orientation: 'vertical' })).not.toThrow();
+    expect(() => validateConfig({ ...base, orientation: 'horizontal' })).not.toThrow();
+    expect(() => validateConfig({ ...base, orientation: 'diagonal' as never })).toThrow(
+      /horizontal, vertical/,
+    );
+  });
+
   it('rejects a config with neither prefix nor power entity', () => {
     expect(() =>
       validateConfig({ type: 'custom:humidifier-card', entities: { mode: 'select.b' } }),

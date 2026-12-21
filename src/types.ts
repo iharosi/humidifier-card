@@ -10,7 +10,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-import type { Slot } from './const';
+import type { Orientation, Slot } from './const';
 
 export interface HassEntity {
   entity_id: string;
@@ -48,6 +48,7 @@ export interface HumidifierCardConfig {
   entity?: string;
   prefix?: string;
   name?: string;
+  orientation?: Orientation;
   show_status?: boolean;
   mode_on?: string;
   dim_when_off?: boolean;
@@ -59,6 +60,7 @@ export interface LovelaceCard extends HTMLElement {
   hass?: HomeAssistant;
   setConfig(config: HumidifierCardConfig): void;
   getCardSize(): number;
+  getGridOptions?(): { columns: number; rows: number | 'auto' };
 }
 
 declare global {

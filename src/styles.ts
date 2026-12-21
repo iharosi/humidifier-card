@@ -356,6 +356,91 @@ export const cardStyles = css`
     pointer-events: none;
   }
 
+  /* -------- vertical orientation: half the width, everything stacked -------- */
+  .vertical {
+    position: relative;
+    padding: 14px;
+  }
+  .vertical .row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    container-type: inline-size;
+  }
+  .vertical .body {
+    flex: none;
+  }
+  .vertical .visual {
+    align-self: center;
+    flex: 0 0 auto;
+  }
+  .vertical .visual,
+  .vertical .visual svg {
+    width: 96px;
+    height: 96px;
+  }
+  /* keeps the dial clear of the power button on phones */
+  @container (max-width: 180px) {
+    .vertical .visual,
+    .vertical .visual svg {
+      width: 76px;
+      height: 76px;
+    }
+  }
+  .vertical .power {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+  }
+  .vertical .head {
+    flex-direction: column;
+    gap: 0;
+  }
+  .vertical .name {
+    flex: none;
+    max-width: 100%;
+  }
+  .vertical .pct {
+    font-size: 22px;
+    line-height: 28px;
+  }
+  .vertical input[type='range'] {
+    margin-left: 0;
+    margin-right: 0;
+  }
+  .vertical .chips {
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 4px;
+  }
+  .vertical .chip {
+    box-sizing: border-box;
+    max-width: 100%;
+  }
+  .vertical .spacer,
+  .vertical .preset-icon {
+    display: none;
+  }
+  .vertical .presets {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    margin-top: 10px;
+  }
+  .vertical .group {
+    flex-wrap: wrap;
+  }
+  .vertical .toggles {
+    margin-left: 0;
+  }
+  .vertical .preset {
+    flex: 1 1 0;
+    min-width: 22px;
+    padding: 2px 0;
+    line-height: 22px;
+    border-radius: 13px;
+  }
+
   .warning {
     padding: 8px 16px;
     color: var(--hc-bad);

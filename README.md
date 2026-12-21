@@ -4,12 +4,13 @@ A Lovelace card for a humidifier that Home Assistant exposes as **separate ESPHo
 (`switch` / `select` / `number` / `binary_sensor` / `sensor`) rather than as a single
 `humidifier.*` or `fan.*` entity — for example a Xiaomi Smart Humidifier 2 flashed with ESPHome.
 
-![Humidifier Card in light and dark themes](images/screenshot.png)
+![Humidifier Card, horizontal and vertical, in light and dark themes](images/screenshot.png)
 
 - Power toggle (tap the dial or the power button)
 - Target humidity slider, locked while constant-humidity mode is on
 - The dial's ring fills to the current humidity, with a marker at the target
 - Mist rises off the drop while it runs, faster at higher fan levels
+- Horizontal, or a vertical layout at half the width
 - Accent colour follows the room humidity (Dry → Very humid)
 - Fan level pills, plus mode, indicator light and buzzer toggles
 - Device fault chip, shown by default; turns red on a fault or when the device goes offline
@@ -76,6 +77,7 @@ built as `<domain>.<prefix><ending>`, with `switch.<prefix>_humidifier` for the 
 | `entity` | string | **required**¹ | The humidifier's power `switch` entity |
 | `prefix` | string | — | Entity id prefix without the domain, used for slots `entity` does not find |
 | `name` | string | power entity's friendly name | Card title |
+| `orientation` | string | `horizontal` | `horizontal`, or `vertical` — see [Orientation](#orientation) |
 | `mode_on` | string | second option | Mode option that counts as "on" — see [Mode](#mode) |
 | `show_status` | boolean | `true` | Show the device fault / offline chip |
 | `dim_when_off` | boolean | `false` | Disable target, fan level and mode while the humidifier is off |
@@ -86,6 +88,17 @@ built as `<domain>.<prefix><ending>`, with `switch.<prefix>_humidifier` for the 
 
 Entities that are not found are skipped and listed once in the browser console, so a partial
 setup still renders.
+
+### Orientation
+
+```yaml
+orientation: vertical
+```
+
+The vertical card has the same controls stacked under a larger dial. In a **sections** dashboard
+it takes 6 of the 12 columns, so two fit side by side. A size you set yourself in the card's
+**Layout** tab wins over that; reset it there if the card does not shrink. In a **masonry**
+dashboard Home Assistant sets the width, so put two in a horizontal stack.
 
 ### Mode
 

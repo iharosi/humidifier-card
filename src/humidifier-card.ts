@@ -106,8 +106,18 @@ export class HumidifierCard extends LitElement {
     this._clearAllPending();
   }
 
+  /** Masonry height, in units of 50px. */
   public getCardSize(): number {
-    return 3;
+    return this._isVertical() ? 6 : 3;
+  }
+
+  /** Default size in a sections dashboard, whose sections are 12 columns wide. */
+  public getGridOptions(): { columns: number; rows: 'auto' } {
+    return { columns: this._isVertical() ? 6 : 12, rows: 'auto' };
+  }
+
+  private _isVertical(): boolean {
+    return this._config?.orientation === 'vertical';
   }
 
   public override disconnectedCallback(): void {
@@ -180,7 +190,7 @@ export class HumidifierCard extends LitElement {
 
     return html`
       <ha-card
-        class=${classMap({ unavailable: !powerAvailable })}
+        class=${classMap({ unavailable: !powerAvailable, vertical: this._isVertical() })}
         style=${styleMap(accent ? { '--hc-accent': accent } : {})}
       >
         <div class="row">

@@ -143,6 +143,27 @@ describe('humidifier-card element', () => {
     });
   });
 
+  describe('orientation', () => {
+    it('is horizontal and full width by default', async () => {
+      const { card } = await mount();
+      expect($(card, 'ha-card.vertical')).toBeNull();
+      expect(card.getGridOptions()).toEqual({ columns: 12, rows: 'auto' });
+    });
+
+    it('keeps every control and takes half the columns when vertical', async () => {
+      const { card } = await mount({ orientation: 'vertical' });
+      expect($(card, 'ha-card.vertical')).not.toBeNull();
+      expect(card.getGridOptions()).toEqual({ columns: 6, rows: 'auto' });
+      expect(card.getCardSize()).toBe(6);
+      for (const part of ['.visual', '.name', '.pct', '.power', '.chip.humidity', '.chip.status']) {
+        expect($(card, part), part).not.toBeNull();
+      }
+      expect(slider(card)).not.toBeNull();
+      expect(fanPills(card)).toHaveLength(4);
+      expect(togglePills(card)).toHaveLength(3);
+    });
+  });
+
   describe('editor', () => {
     async function edit(config: Partial<HumidifierCardConfig>, change: object) {
       const editor = document.createElement('humidifier-card-editor');
@@ -169,6 +190,16 @@ describe('humidifier-card element', () => {
         entity: 'switch.new',
         entities: { fan_level: 'number.speed' },
       });
+    });
+
+    it('writes orientation only when it is not the default', async () => {
+      const entity = 'switch.a';
+      expect(await edit({ entity }, { orientation: 'vertical' })).toMatchObject({
+        orientation: 'vertical',
+      });
+      expect(
+        await edit({ entity, orientation: 'vertical' }, { orientation: 'horizontal' }),
+      ).not.toHaveProperty('orientation');
     });
 
     it('keeps the prefix when something else is edited', async () => {
