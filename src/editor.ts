@@ -23,7 +23,7 @@ interface HaFormSchema {
 }
 
 const SCHEMA: HaFormSchema[] = [
-  { name: 'prefix', required: true, selector: { text: {} } },
+  { name: 'entity', required: true, selector: { entity: { filter: { domain: 'switch' } } } },
   { name: 'name', selector: { text: {} } },
   { name: 'mode_on', selector: { text: {} } },
   { name: 'show_status', selector: { boolean: {} } },
@@ -41,7 +41,7 @@ const SCHEMA: HaFormSchema[] = [
 ];
 
 const LABELS: Record<string, string> = {
-  prefix: 'Entity prefix (e.g. smart_humidifier)',
+  entity: 'Humidifier power switch',
   name: 'Name (optional)',
   mode_on: 'Mode option that counts as "on" (optional)',
   show_status: 'Show the device fault chip',
@@ -79,10 +79,22 @@ export class HumidifierCardEditor extends LitElement {
 
     // ha-form hands back empty strings / empty lists for cleared fields; drop them so the
     // generated YAML stays minimal.
+    if (!next.entity) delete next.entity;
     if (!next.name) delete next.name;
     if (!next.mode_on) delete next.mode_on;
     if (!next.hide?.length) delete next.hide;
     if (next.hide) next.hide = next.hide.filter((slot) => SLOTS.includes(slot as Slot));
+
+    // A newly picked switch replaces whatever located the power entity before.
+    if (next.entity && next.entity !== this._config?.entity) {
+      delete next.prefix;
+      if (next.entities) {
+        const others = { ...next.entities };
+        delete others.power;
+        if (Object.keys(others).length) next.entities = others;
+        else delete next.entities;
+      }
+    }
 
     this.dispatchEvent(
       new CustomEvent('config-changed', {

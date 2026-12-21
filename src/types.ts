@@ -20,8 +20,16 @@ export interface HassEntity {
   last_updated: string;
 }
 
+/** The slice of the frontend's entity registry entry we use. Disabled entities are absent. */
+export interface EntityRegistryEntry {
+  entity_id: string;
+  device_id?: string | null;
+}
+
 export interface HomeAssistant {
   states: Record<string, HassEntity>;
+  /** Entity registry keyed by entity id; replaced with a new object when it changes. */
+  entities?: Record<string, EntityRegistryEntry>;
   themes: unknown;
   language: string;
   localize: (key: string, ...args: unknown[]) => string;
@@ -36,6 +44,8 @@ export interface HomeAssistant {
 
 export interface HumidifierCardConfig {
   type: string;
+  /** The power switch; the other slots are found on its device. */
+  entity?: string;
   prefix?: string;
   name?: string;
   show_status?: boolean;

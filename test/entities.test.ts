@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { SLOTS } from '../src/const';
-import { resolveEntities, validateConfig } from '../src/entities';
+import { findPowerSwitch, resolveEntities, validateConfig } from '../src/entities';
 import type { HumidifierCardConfig } from '../src/types';
 
 const base: HumidifierCardConfig = {
@@ -50,6 +50,79 @@ describe('resolveEntities', () => {
   });
 });
 
+describe('resolveEntities from a picked power switch', () => {
+  const ID = 'office_office_smart_humidifier_office_smart_humidifier';
+  const POWER = `switch.${ID}_humidifying`;
+  const type = 'custom:humidifier-card';
+
+  const registry = (ids: string[], device_id: string | null = 'dev1') =>
+    Object.fromEntries(ids.map((entity_id) => [entity_id, { entity_id, device_id }]));
+
+  const others = {
+    mode: `select.${ID}_mode`,
+    fan_level: `number.${ID}_fan_level`,
+    target_humidity: `number.${ID}_target_humidity`,
+    humidity: `sensor.${ID}_humidity`,
+    light: `switch.${ID}_indicator_light`,
+    sound: `switch.${ID}_sound_buzzer`,
+    connection: `binary_sensor.${ID}_connection_status`,
+    fault: `sensor.${ID}_device_fault`,
+  };
+  const device = registry([POWER, `sensor.${ID}_temperature`, ...Object.values(others)]);
+
+  it('finds every other slot on the device, whatever the switch is called', () => {
+    expect(resolveEntities({ type, entity: POWER }, device)).toEqual({ power: POWER, ...others });
+  });
+
+  it('ignores entities of other devices', () => {
+    const two = {
+      ...registry([POWER]),
+      ...registry([`number.${ID}_fan_level`], 'dev2'),
+      ...registry([`select.${ID}_mode`], null),
+    };
+    expect(resolveEntities({ type, entity: POWER }, two)).toEqual({ power: POWER });
+  });
+
+  it('breaks ties by the id closest to the power switch', () => {
+    const tied = { ...registry(['sensor.a_humidity', `sensor.${ID}_room_humidity`]), ...device };
+    expect(resolveEntities({ type, entity: POWER }, tied).humidity).toBe(others.humidity);
+  });
+
+  it('honours overrides and hide', () => {
+    const resolved = resolveEntities(
+      { type, entity: POWER, entities: { mode: 'select.other' }, hide: ['sound'] },
+      device,
+    );
+    expect(resolved.mode).toBe('select.other');
+    expect(resolved.sound).toBeUndefined();
+    expect(resolved.light).toBe(others.light);
+  });
+
+  it('resolves only the power without registry data or a device', () => {
+    expect(resolveEntities({ type, entity: POWER })).toEqual({ power: POWER });
+    expect(resolveEntities({ type, entity: POWER }, registry([POWER], null))).toEqual({
+      power: POWER,
+    });
+  });
+
+  it('falls back to the prefix for slots the device lacks', () => {
+    const resolved = resolveEntities({ type, entity: POWER, prefix: 'old' }, registry([POWER]));
+    expect(resolved.power).toBe(POWER);
+    expect(resolved.mode).toBe('select.old_mode');
+  });
+
+  it('suggests the power switch of a device with a target humidity', () => {
+    expect(findPowerSwitch({ ...registry(['switch.lamp'], 'dev0'), ...device })).toBe(POWER);
+    expect(findPowerSwitch(registry(['switch.lamp']))).toBeUndefined();
+    expect(findPowerSwitch(undefined)).toBeUndefined();
+  });
+
+  it('suggests nothing when the power switch is ambiguous', () => {
+    const ids = ['number.x_target_humidity', 'switch.x_child_lock', 'switch.x_main'];
+    expect(findPowerSwitch(registry(ids))).toBeUndefined();
+  });
+});
+
 describe('validateConfig', () => {
   it('accepts a prefix-only config', () => {
     expect(() => validateConfig(base)).not.toThrow();
@@ -59,6 +132,12 @@ describe('validateConfig', () => {
     expect(() =>
       validateConfig({ type: 'custom:humidifier-card', entities: { power: 'switch.a' } }),
     ).not.toThrow();
+  });
+
+  it('accepts a switch as entity and rejects other domains', () => {
+    const type = 'custom:humidifier-card';
+    expect(() => validateConfig({ type, entity: 'switch.a' })).not.toThrow();
+    expect(() => validateConfig({ type, entity: 'number.a' })).toThrow(/switch/);
   });
 
   it('rejects a config with neither prefix nor power entity', () => {

@@ -31,6 +31,7 @@ import {
   NOMINAL_FAULTS,
   PILL_ICONS,
   REPO_URL,
+  SLOTS,
   SLOT_LABELS,
   SPIN_FASTEST,
   SPIN_SLOWEST,
@@ -40,7 +41,12 @@ import {
   type PillSlot,
   type Slot,
 } from './const';
-import { resolveEntities, validateConfig, type ResolvedEntities } from './entities';
+import {
+  findPowerSwitch,
+  resolveEntities,
+  validateConfig,
+  type ResolvedEntities,
+} from './entities';
 import { clamp, humidityLevel, numericState } from './humidity';
 import { cardStyles } from './styles';
 import type { HassEntity, HomeAssistant, HumidifierCardConfig } from './types';
@@ -88,14 +94,14 @@ export class HumidifierCard extends LitElement {
     return document.createElement(EDITOR_NAME);
   }
 
-  public static getStubConfig(): Partial<HumidifierCardConfig> {
-    return { prefix: 'smart_humidifier' };
+  public static getStubConfig(hass?: HomeAssistant): Partial<HumidifierCardConfig> {
+    return { entity: findPowerSwitch(hass?.entities) ?? 'switch.smart_humidifier_humidifier' };
   }
 
   public setConfig(config: HumidifierCardConfig): void {
     validateConfig(config);
     this._config = { show_status: true, dim_when_off: false, ...config };
-    this._entities = resolveEntities(this._config);
+    this._entities = resolveEntities(this._config, this.hass?.entities);
     this._warnedMissing = false;
     this._clearAllPending();
   }
@@ -115,10 +121,23 @@ export class HumidifierCard extends LitElement {
 
     const oldHass = changed.get('hass') as HomeAssistant | undefined;
     if (!oldHass || !this.hass) return true;
+    if (oldHass.entities !== this.hass.entities) return true;
 
     return Object.values(this._entities).some(
       (entityId) => oldHass.states[entityId] !== this.hass!.states[entityId],
     );
+  }
+
+  protected override willUpdate(changed: PropertyValues): void {
+    if (!this._config?.entity || !changed.has('hass')) return;
+
+    const oldHass = changed.get('hass') as HomeAssistant | undefined;
+    if (oldHass && oldHass.entities === this.hass?.entities) return;
+
+    const next = resolveEntities(this._config, this.hass?.entities);
+    if (SLOTS.every((slot) => next[slot] === this._entities[slot])) return;
+    this._entities = next;
+    this._warnedMissing = false;
   }
 
   protected override updated(changed: PropertyValues): void {
@@ -137,7 +156,7 @@ export class HumidifierCard extends LitElement {
       return html`<ha-card>
         <div class="warning">
           Entity <code>${this._entities.power ?? '(unset)'}</code> not found. Check the
-          <code>prefix</code> in the card configuration.
+          <code>${this._config.entity ? 'entity' : 'prefix'}</code> in the card configuration.
         </div>
       </ha-card>`;
     }
@@ -669,6 +688,12 @@ export class HumidifierCard extends LitElement {
     const missing = Object.entries(this._entities)
       .filter(([, entityId]) => !(entityId in this.hass!.states))
       .map(([slot, entityId]) => `${slot} -> ${entityId}`);
+
+    // With `entity`, a slot nothing on the device matched has no id at all.
+    for (const slot of SLOTS) {
+      if (this._entities[slot] || this._config?.hide?.includes(slot)) continue;
+      if (this._config?.entity) missing.push(`${slot} -> no match on the device`);
+    }
 
     if (missing.length) {
       console.warn(`${CARD_NAME}: entities not found and skipped:\n  ${missing.join('\n  ')}`);

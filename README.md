@@ -13,7 +13,7 @@ A Lovelace card for a humidifier that Home Assistant exposes as **separate ESPHo
 - Accent colour follows the room humidity (Dry → Very humid)
 - Fan level pills, plus mode, indicator light and buzzer toggles
 - Device fault chip, shown by default; turns red on a fault or when the device goes offline
-- One `prefix:` line configures all nine entities; works with the visual editor
+- Pick the power switch from a dropdown and the card finds the other eight entities on its device
 
 ## Installation
 
@@ -42,30 +42,39 @@ HACS registers the dashboard resource for you.
 
 ```yaml
 type: custom:humidifier-card
-prefix: smart_humidifier
+entity: switch.smart_humidifier_humidifier
 name: Office Humidifier
 ```
 
-That derives all nine entities:
+`entity` is the humidifier's power switch, which the visual editor offers as a dropdown. Its
+entity id can end in anything. The card looks up the device it belongs to and finds the rest
+there by domain and ending:
 
 | Slot | Entity | Shown as |
 | --- | --- | --- |
-| `power` | `switch.<prefix>_humidifier` | power button; tapping the dial toggles it too |
-| `target_humidity` | `number.<prefix>_target_humidity` | slider, and the big value next to the name |
-| `humidity` | `sensor.<prefix>_humidity` | the dial's ring and the coloured chip |
-| `fan_level` | `number.<prefix>_fan_level` | one pill per level; sets the mist speed |
-| `mode` | `select.<prefix>_mode` | toggle pill, or a text pill with more than two options |
-| `light` | `switch.<prefix>_indicator_light` | toggle pill |
-| `sound` | `switch.<prefix>_sound_buzzer` | toggle pill |
-| `fault` | `sensor.<prefix>_device_fault` | status chip |
-| `connection` | `binary_sensor.<prefix>_connection_status` | status chip, only when offline |
+| `power` | the `entity` you picked | power button; tapping the dial toggles it too |
+| `target_humidity` | `number.*_target_humidity` | slider, and the big value next to the name |
+| `humidity` | `sensor.*_humidity` | the dial's ring and the coloured chip |
+| `fan_level` | `number.*_fan_level` | one pill per level; sets the mist speed |
+| `mode` | `select.*_mode` | toggle pill, or a text pill with more than two options |
+| `light` | `switch.*_indicator_light` | toggle pill |
+| `sound` | `switch.*_sound_buzzer` | toggle pill |
+| `fault` | `sensor.*_device_fault` | status chip |
+| `connection` | `binary_sensor.*_connection_status` | status chip, only when offline |
+
+If two entities fit one slot, the one whose id is closest to the power switch's wins. An entity
+renamed to a different ending is not found; set it under `entities`.
+
+Configs that use `prefix: smart_humidifier` instead of `entity` keep working: every id is then
+built as `<domain>.<prefix><ending>`, with `switch.<prefix>_humidifier` for the power.
 
 ## Options
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
 | `type` | string | **required** | `custom:humidifier-card` |
-| `prefix` | string | **required**¹ | Entity id prefix without the domain, e.g. `smart_humidifier` |
+| `entity` | string | **required**¹ | The humidifier's power `switch` entity |
+| `prefix` | string | — | Entity id prefix without the domain, used for slots `entity` does not find |
 | `name` | string | power entity's friendly name | Card title |
 | `mode_on` | string | second option | Mode option that counts as "on" — see [Mode](#mode) |
 | `show_status` | boolean | `true` | Show the device fault / offline chip |
@@ -73,9 +82,9 @@ That derives all nine entities:
 | `hide` | list | `[]` | Slots to leave out, e.g. `[sound, light]` |
 | `entities` | map | — | Per-slot entity overrides, any subset of the slots above |
 
-¹ Optional if you supply `entities.power` yourself.
+¹ Optional if you set `prefix` or `entities.power` instead.
 
-Entity ids that do not exist are skipped and listed once in the browser console, so a partial
+Entities that are not found are skipped and listed once in the browser console, so a partial
 setup still renders.
 
 ### Mode
@@ -110,7 +119,7 @@ regulating to the target itself. It becomes editable again when the mode is off.
 
 ```yaml
 type: custom:humidifier-card
-prefix: smart_humidifier
+entity: switch.smart_humidifier_humidifier
 name: Office Humidifier
 mode_on: Constant Humidity
 show_status: true

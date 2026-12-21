@@ -30,7 +30,7 @@ npm test           # vitest
 ```
 src/humidifier-card.ts  the card element, rendering, services, optimistic state
 src/editor.ts           the visual editor (ha-form schema and labels)
-src/entities.ts         prefix -> entity id resolution and config validation
+src/entities.ts         entity/device/prefix -> entity id resolution and config validation
 src/humidity.ts         humidity level lookup, numericState, clamp
 src/styles.ts           the whole stylesheet as a lit `css` template
 src/const.ts            VERSION, slots, entity suffixes, labels, humidity levels
@@ -46,8 +46,10 @@ images/screenshot.png   README image, rendered from the real bundle
   and commit the bundle in the same commit as any source change.
 - **Version lives in two places**: `version` in `package.json` and `VERSION`
   in `src/const.ts`. Keep them equal, and equal to the git tag.
-- **Entities are "slots".** Every slot is derived as
-  `<domain>.<prefix><suffix>` from `ENTITY_SUFFIXES` in `const.ts`, and can be
+- **Entities are "slots".** `entity` is the power switch; the other slots are
+  found on its device (`hass.entities`) by the domain and suffix in
+  `ENTITY_SUFFIXES` in `const.ts`. The older `prefix` option builds
+  `<domain>.<prefix><suffix>` instead and must keep working. Any slot can be
   overridden under `entities:` or dropped with `hide:`. Adding a slot touches
   the `Slot` union, `SLOTS`, `ENTITY_SUFFIXES` and `SLOT_LABELS` in `const.ts`,
   the render code, the README slot table, and `test/entities.test.ts`.

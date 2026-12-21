@@ -99,6 +99,84 @@ describe('humidifier-card element', () => {
     expect(text($(card, '.warning'))).toContain('not found');
   });
 
+  describe('entity option', () => {
+    const POWER = `switch.${PREFIX}_humidifier`;
+    const withRegistry = (hass: HomeAssistant): HomeAssistant => ({
+      ...hass,
+      entities: Object.fromEntries(
+        Object.keys(hass.states).map((entity_id) => [entity_id, { entity_id, device_id: 'd' }]),
+      ),
+    });
+
+    it('finds the controls once the registry arrives', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const { card, hass } = await mount({ entity: POWER, prefix: undefined });
+      expect($(card, '.power')).not.toBeNull();
+      expect(slider(card)).toBeNull();
+
+      card.hass = withRegistry(hass);
+      await card.updateComplete;
+      expect(slider(card)).not.toBeNull();
+      expect(fanPills(card)).toHaveLength(4);
+      warn.mockRestore();
+    });
+
+    it('lists controls the device lacks once', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const full = withRegistry(makeHass());
+      delete full.entities![`select.${PREFIX}_mode`];
+      const { card } = await mount({ entity: POWER, prefix: undefined }, full);
+      card.hass = { ...full, entities: { ...full.entities } };
+      await card.updateComplete;
+
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0][0]).toContain('mode -> no match');
+      warn.mockRestore();
+    });
+
+    it('preselects the power switch for a new card', () => {
+      const ctor = customElements.get('humidifier-card') as unknown as {
+        getStubConfig(hass?: HomeAssistant): Partial<HumidifierCardConfig>;
+      };
+      expect(ctor.getStubConfig(withRegistry(makeHass()))).toEqual({ entity: POWER });
+      expect(ctor.getStubConfig().entity).toMatch(/^switch\./);
+    });
+  });
+
+  describe('editor', () => {
+    async function edit(config: Partial<HumidifierCardConfig>, change: object) {
+      const editor = document.createElement('humidifier-card-editor');
+      const full = { type: 'custom:humidifier-card', ...config };
+      editor.setConfig(full);
+      editor.hass = makeHass();
+      document.body.appendChild(editor);
+      await editor.updateComplete;
+
+      const changed = vi.fn();
+      editor.addEventListener('config-changed', (ev) => changed((ev as CustomEvent).detail.config));
+      editor
+        .shadowRoot!.querySelector('ha-form')!
+        .dispatchEvent(
+          new CustomEvent('value-changed', { detail: { value: { ...full, ...change } } }),
+        );
+      return changed.mock.calls[0][0] as HumidifierCardConfig;
+    }
+
+    it('replaces prefix and entities.power when a switch is picked', async () => {
+      const old = { prefix: 'old', entities: { power: 'switch.old', fan_level: 'number.speed' } };
+      expect(await edit(old, { entity: 'switch.new' })).toEqual({
+        type: 'custom:humidifier-card',
+        entity: 'switch.new',
+        entities: { fan_level: 'number.speed' },
+      });
+    });
+
+    it('keeps the prefix when something else is edited', async () => {
+      const next = await edit({ prefix: 'old', entities: { power: 'switch.p' } }, { name: 'Hi' });
+      expect(next).toMatchObject({ prefix: 'old', name: 'Hi', entities: { power: 'switch.p' } });
+    });
+  });
+
   describe('layout', () => {
     it('renders dial, head, slider, chips and presets', async () => {
       const { card } = await mount({ name: 'Office Humidifier' });
