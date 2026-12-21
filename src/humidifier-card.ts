@@ -77,6 +77,14 @@ interface NumberInfo {
   value: number;
 }
 
+/** What the status chip shows; `bad` ones are red and take room from the humidity chip. */
+interface Status {
+  slot: Slot;
+  icon: string;
+  label: string;
+  bad: boolean;
+}
+
 @customElement(CARD_NAME)
 export class HumidifierCard extends LitElement {
   @property({ attribute: false }) public hass?: HomeAssistant;
@@ -108,7 +116,7 @@ export class HumidifierCard extends LitElement {
 
   /** Masonry height, in units of 50px. */
   public getCardSize(): number {
-    return this._isVertical() ? 6 : 3;
+    return this._isVertical() ? 6 : 2;
   }
 
   /** Default size in a sections dashboard, whose sections are 12 columns wide. */
@@ -187,6 +195,7 @@ export class HumidifierCard extends LitElement {
 
     const target = this._numberInfo('target_humidity');
     const fan = this._numberInfo('fan_level');
+    const status = this._status();
 
     return html`
       <ha-card
@@ -222,10 +231,10 @@ export class HumidifierCard extends LitElement {
               </button>
             </div>
             ${this._renderTargetSlider(target, controlsEnabled)}
-            <div class="chips">
+            <div class=${classMap({ chips: true, alert: !!status?.bad })}>
               ${this._renderHumidityChip(humidity, humidityValue, level.label, level.color)}
               <div class="spacer"></div>
-              ${this._renderStatusChip()}
+              ${status ? this._renderStatusChip(status) : nothing}
             </div>
             ${this._renderPresets(fan, controlsEnabled)}
           </div>
@@ -356,7 +365,7 @@ export class HumidifierCard extends LitElement {
           ${
             value === null
               ? `${SLOT_LABELS.humidity} ${this._format(humidity)}`
-              : `${label} · ${Math.round(value)}${unit}`
+              : html`<span class="level">${label} · </span>${Math.round(value)}${unit}`
           }
         </span>
       </div>
@@ -364,34 +373,34 @@ export class HumidifierCard extends LitElement {
   }
 
   /** Offline beats a device fault; a device fault is always shown, "No fault" included. */
-  private _renderStatusChip(): TemplateResult | typeof nothing {
-    if (!this._config!.show_status) return nothing;
+  private _status(): Status | undefined {
+    if (!this._config!.show_status) return undefined;
 
     const connection = this._stateObj('connection');
     if (connection && this._isAvailable(connection) && connection.state !== 'on') {
-      return this._statusChip('connection', 'mdi:wifi-off', 'Offline', true);
+      return { slot: 'connection', icon: 'mdi:wifi-off', label: 'Offline', bad: true };
     }
 
     const fault = this._stateObj('fault');
-    if (!fault) return nothing;
+    if (!fault) return undefined;
     if (!this._isAvailable(fault)) {
-      return this._statusChip('fault', 'mdi:help-circle-outline', 'Fault unknown', false);
+      return { slot: 'fault', icon: 'mdi:help-circle-outline', label: 'Fault unknown', bad: false };
     }
 
     const faulty = !NOMINAL_FAULTS.has(fault.state.toLowerCase());
     return faulty
-      ? this._statusChip('fault', 'mdi:alert-circle', this._format(fault), true)
-      : this._statusChip('fault', 'mdi:check-circle-outline', 'No fault', false);
+      ? { slot: 'fault', icon: 'mdi:alert-circle', label: this._format(fault), bad: true }
+      : { slot: 'fault', icon: 'mdi:check-circle-outline', label: 'No fault', bad: false };
   }
 
-  private _statusChip(slot: Slot, icon: string, label: string, bad: boolean): TemplateResult {
+  private _renderStatusChip({ slot, icon, label, bad }: Status): TemplateResult {
     const entityId = this._entities[slot];
     return html`
       <div
         class=${classMap({ chip: true, status: true, bad })}
         role="button"
         tabindex="0"
-        title=${SLOT_LABELS[slot]}
+        title=${`${SLOT_LABELS[slot]}: ${label}`}
         @click=${() => this._moreInfo(entityId)}
         @keydown=${(ev: KeyboardEvent) => this._activate(ev, entityId)}
       >
@@ -488,14 +497,15 @@ export class HumidifierCard extends LitElement {
     // More than two options: one pill showing the current mode that steps to the next on tap.
     const next = options[(options.indexOf(current) + 1) % Math.max(options.length, 1)];
     return html`<button
-      class="preset"
+      class="preset mode-text"
       type="button"
       title=${label}
       aria-label=${label}
       ?disabled=${!enabled || !available || options.length < 2}
       @click=${() => this._setMode(next)}
     >
-      ${available ? this._format(stateObj, current) : SLOT_LABELS.mode}
+      <ha-icon .icon=${MODE_ICON}></ha-icon>
+      <span>${available ? this._format(stateObj, current) : SLOT_LABELS.mode}</span>
     </button>`;
   }
 

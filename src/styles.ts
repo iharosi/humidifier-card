@@ -250,6 +250,13 @@ export const cardStyles = css`
   .chip.status {
     flex: 0 1 auto;
   }
+  /* a fault gets the room: humidity shrinks to its dot and number, the text ends in "…" */
+  .alert .chip.humidity {
+    flex: 0 0 auto;
+  }
+  .alert .level {
+    display: none;
+  }
   .chip.bad {
     color: var(--hc-bad);
     background: color-mix(in srgb, var(--hc-bad) 12%, transparent);
@@ -312,6 +319,10 @@ export const cardStyles = css`
   .preset ha-icon {
     --mdc-icon-size: 14px;
   }
+  /* a mode with more than two options: text here, only the icon when vertical */
+  .mode-text ha-icon {
+    display: none;
+  }
   .preset.active {
     background: var(--hc-accent);
     color: var(--text-primary-color, #fff);
@@ -358,10 +369,10 @@ export const cardStyles = css`
 
   /* -------- vertical orientation: half the width, everything stacked -------- */
   .vertical {
-    position: relative;
     padding: 14px;
   }
   .vertical .row {
+    position: relative;
     flex-direction: column;
     align-items: stretch;
     gap: 10px;
@@ -379,18 +390,10 @@ export const cardStyles = css`
     width: 96px;
     height: 96px;
   }
-  /* keeps the dial clear of the power button on phones */
-  @container (max-width: 180px) {
-    .vertical .visual,
-    .vertical .visual svg {
-      width: 76px;
-      height: 76px;
-    }
-  }
   .vertical .power {
     position: absolute;
-    top: 10px;
-    right: 10px;
+    top: -4px;
+    right: -4px;
   }
   .vertical .head {
     flex-direction: column;
@@ -413,6 +416,9 @@ export const cardStyles = css`
     justify-content: center;
     margin-top: 4px;
   }
+  .vertical .chips.alert {
+    flex-wrap: nowrap;
+  }
   .vertical .chip {
     box-sizing: border-box;
     max-width: 100%;
@@ -422,16 +428,12 @@ export const cardStyles = css`
     display: none;
   }
   .vertical .presets {
-    flex-direction: column;
-    flex-wrap: nowrap;
-    align-items: stretch;
+    margin-top: 0;
+  }
+  .vertical .levels {
     margin-top: 10px;
-  }
-  .vertical .group {
+    flex: 1;
     flex-wrap: wrap;
-  }
-  .vertical .toggles {
-    margin-left: 0;
   }
   .vertical .preset {
     flex: 1 1 0;
@@ -439,6 +441,51 @@ export const cardStyles = css`
     padding: 2px 0;
     line-height: 22px;
     border-radius: 13px;
+  }
+  /* in a column beside the dial, so they add no height */
+  .vertical .toggles {
+    position: absolute;
+    top: 0;
+    left: 0;
+    flex-direction: column;
+    margin: 0;
+  }
+  .vertical .toggles .preset {
+    box-sizing: border-box;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    min-width: 0;
+    padding: 0;
+    border-radius: 50%;
+  }
+  .vertical .toggles ha-icon {
+    display: inline-flex;
+    --mdc-icon-size: 16px;
+  }
+  .vertical .mode-text span {
+    display: none;
+  }
+  /* phones: keeps the dial clear of the buttons, and gives a fault its own line */
+  @container (max-width: 180px) {
+    .vertical .visual,
+    .vertical .visual svg {
+      width: 76px;
+      height: 76px;
+    }
+    .vertical .toggles {
+      gap: 2px;
+    }
+    .vertical .toggles .preset {
+      width: 24px;
+      height: 24px;
+    }
+    .vertical .chips.alert {
+      flex-direction: column;
+    }
+    .vertical .alert .level {
+      display: inline;
+    }
   }
 
   .warning {

@@ -148,6 +148,7 @@ describe('humidifier-card element', () => {
       const { card } = await mount();
       expect($(card, 'ha-card.vertical')).toBeNull();
       expect(card.getGridOptions()).toEqual({ columns: 12, rows: 'auto' });
+      expect(card.getCardSize()).toBe(2);
     });
 
     it('keeps every control and takes half the columns when vertical', async () => {
@@ -161,6 +162,21 @@ describe('humidifier-card element', () => {
       expect(slider(card)).not.toBeNull();
       expect(fanPills(card)).toHaveLength(4);
       expect(togglePills(card)).toHaveLength(3);
+    });
+
+    it('leaves hidden toggles out of the column', async () => {
+      const { card } = await mount({ orientation: 'vertical', hide: ['light'] });
+      expect(togglePills(card).map((p) => p.title)).toEqual(['Mode: None', 'Sound (buzzer)']);
+    });
+
+    it('gives a mode with many options both an icon and its text', async () => {
+      const id = `select.${PREFIX}_mode`;
+      const hass = makeHass({ [id]: entity(id, 'Auto', { options: ['Auto', 'Low', 'High'] }) });
+      const { card } = await mount({ orientation: 'vertical' }, hass);
+      expect(modePill(card).classList.contains('mode-text')).toBe(true);
+      expect(modePill(card).querySelector('ha-icon')).not.toBeNull();
+      expect(text(modePill(card))).toBe('Auto');
+      expect(modePill(card).title).toBe('Mode: Auto');
     });
   });
 
@@ -220,7 +236,7 @@ describe('humidifier-card element', () => {
       expect($(card, '.chip.humidity')).not.toBeNull();
       expect($(card, '.chip.status')).not.toBeNull();
       expect($(card, '.presets')).not.toBeNull();
-      expect(card.getCardSize()).toBe(3);
+      expect(card.getCardSize()).toBe(2);
     });
 
     it('falls back to the power entity name', async () => {
@@ -412,6 +428,17 @@ describe('humidifier-card element', () => {
 
       expect(text(chip)).toBe('Insufficient Water');
       expect(chip.classList.contains('bad')).toBe(true);
+    });
+
+    it('makes room for a fault and keeps its full text in the tooltip', async () => {
+      const { card: fine } = await mount();
+      expect($(fine, '.chips.alert')).toBeNull();
+
+      const id = `sensor.${PREFIX}_device_fault`;
+      const { card } = await mount({}, makeHass({ [id]: entity(id, 'Insufficient Water') }));
+      expect($(card, '.chips.alert')).not.toBeNull();
+      expect($(card, '.chip.humidity .level')).not.toBeNull();
+      expect($(card, '.chip.status')!.title).toContain('Insufficient Water');
     });
 
     it('shows Offline ahead of the fault', async () => {

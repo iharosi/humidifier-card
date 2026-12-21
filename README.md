@@ -95,8 +95,9 @@ setup still renders.
 orientation: vertical
 ```
 
-The vertical card has the same controls stacked under a larger dial. In a **sections** dashboard
-it takes 6 of the 12 columns, so two fit side by side. A size you set yourself in the card's
+The vertical card has the same controls stacked under a larger dial, with the mode, light and
+buzzer toggles in a column beside it. A mode with more than two options shows only its icon there.
+In a **sections** dashboard it takes 6 of the 12 columns, so two fit side by side. A size you set yourself in the card's
 **Layout** tab wins over that; reset it there if the card does not shrink. In a **masonry**
 dashboard Home Assistant sets the width, so put two in a horizontal stack.
 
