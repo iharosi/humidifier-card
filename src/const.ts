@@ -12,7 +12,7 @@
 
 export const CARD_NAME = 'humidifier-card';
 export const EDITOR_NAME = 'humidifier-card-editor';
-export const VERSION = '0.8.0';
+export const VERSION = '0.9.0';
 export const REPO_URL = 'https://github.com/iharosi/humidifier-card';
 
 export const ORIENTATIONS = ['horizontal', 'vertical'] as const;
